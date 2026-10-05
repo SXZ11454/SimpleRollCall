@@ -9,13 +9,13 @@
       xmlns:sys="clr-namespace:System;assembly=mscorlib"
       Title="{x:Static res:Resources.Settings}"
       Background="{DynamicResource ApplicationPageBackgroundThemeBrush}"
-      Unloaded="SettingsPage_Unloaded"
       mc:Ignorable="d">
 
     <Page.Resources>
         <!-- Page header icon as a text button, Windows 10 Settings style: the gear glyph sits
-             on the plain page background and only turns into a grey tile while the mouse is
-             over it; pressing it darkens the tile. Clicking returns to the main page.
+             on the plain page background and lights up exactly like the main page buttons -
+             same brushes (ButtonBackgroundPointerOver / ButtonBackgroundPressed) and the same
+             2 px inner hover frame (#7A7A7A). Clicking returns to the main page.
              The cursor stays the default arrow (指针), not the hand. -->
         <Style x:Key="HeaderIconButton" TargetType="Button">
             <Setter Property="Width" Value="48"/>
@@ -28,25 +28,34 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <!-- Square corners: no ControlCornerRadius rounding on purpose -->
-                        <Border x:Name="Chrome"
-                                Background="{TemplateBinding Background}">
-                            <Grid>
+                        <Grid>
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   Margin="{TemplateBinding Padding}"/>
-                                <!-- Semi transparent black, shown while pressed to darken the tile -->
-                                <Border x:Name="PressedOverlay" Background="#30000000" Visibility="Collapsed"/>
-                            </Grid>
-                        </Border>
+                            </Border>
+                            <!-- 2 px inner hover frame, same as the main page buttons;
+                                 overlay only, so layout never shifts -->
+                            <Border x:Name="HoverFrame"
+                                    BorderBrush="#7A7A7A"
+                                    BorderThickness="2"
+                                    IsHitTestVisible="False"
+                                    Visibility="Collapsed"
+                                    SnapsToDevicePixels="True"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background"
-                                        Value="{DynamicResource SystemControlBackgroundListLowBrush}"/>
+                                        Value="{DynamicResource ButtonBackgroundPointerOver}"/>
+                                <Setter TargetName="HoverFrame" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="PressedOverlay" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Chrome" Property="Background"
+                                        Value="{DynamicResource ButtonBackgroundPressed}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4"/>
+                                <Setter TargetName="HoverFrame" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -77,7 +86,11 @@
                        Margin="0,0,0,0" VerticalAlignment="Center"/>
         </DockPanel>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+        <!-- The page itself is the scroll container: finger scrolling comes from the
+             TouchScroll setter of this style, and the scrollbar on the right uses the
+             original ModernWpf look (SettingsScrollViewerStyle in SquareCorners.xaml). -->
+        <ScrollViewer Grid.Row="1" Style="{StaticResource SettingsScrollViewerStyle}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       HorizontalContentAlignment="Stretch">
             <StackPanel Margin="16,0,16,24">
 
@@ -139,17 +152,32 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Odds (weight) table: the rules are read on every draw, so edits take
-                     effect immediately. The + button below the table appends a rule, the
-                     - button, Delete or a right click removes the selected one.
-                     The table always keeps one row: once the last rule is gone a blank
-                     row (every control, no content) takes its place, and that single
-                     empty row may not be deleted - the table never ends up empty.
-                     Deleting is handled by hand only (CanUserDeleteRows=False), so the
-                     built in Delete key cannot slip past that rule. -->
-                <TextBlock Text="{x:Static res:Resources.Odds}" FontSize="20" FontWeight="SemiBold" Margin="0,28,0,6"/>
+                <!-- Random control: the random mode first, then the odds table as its
+                     own sub section below it. -->
+                <TextBlock Text="{x:Static res:Resources.RandomControl}" FontSize="20" FontWeight="SemiBold" Margin="0,28,0,6"/>
+
+                <!-- Random mode: how the weights are turned into actual draws -->
+                <TextBlock Text="{x:Static res:Resources.OddsAlgorithm}" FontSize="15" Margin="0,0,0,6"/>
+                <ComboBox x:Name="OddsAlgorithmCombo" HorizontalAlignment="Left" Width="160"
+                          SelectionChanged="OddsAlgorithmCombo_SelectionChanged">
+                    <ComboBoxItem Content="{x:Static res:Resources.AlgorithmRandom}"/>
+                    <ComboBoxItem Content="{x:Static res:Resources.AlgorithmDebt}"/>
+                </ComboBox>
+                <TextBlock FontSize="13" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,4"
+                           Text="{x:Static res:Resources.AlgorithmHint}"/>
+
+                <!-- Odds sub section: the rules are read on every draw, so edits take
+                     effect immediately. -->
+                <TextBlock Text="{x:Static res:Resources.Odds}" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,6"/>
                 <TextBlock FontSize="13" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,10"
                            Text="{x:Static res:Resources.OddsHint}"/>
+
+                <!-- The + button below the table appends a rule, the
+                     - button, Delete or a right click removes the selected one.
+                     Every row may be deleted, the last one included: an empty table is
+                     perfectly fine and + starts it again. Deleting is handled by hand
+                     only (CanUserDeleteRows=False), so the built in Delete key follows
+                     the same path. -->
                 <!-- Width hugs the three columns (HorizontalAlignment=Left keeps it from
                      stretching to the window), the height follows the rows. -->
                 <DataGrid x:Name="RulesGrid"
@@ -243,17 +271,25 @@
                     </DataGrid.ContextMenu>
                 </DataGrid>
 
-                <!-- Row buttons below the table: + appends a rule and jumps straight into
-                     its person box, - deletes the selected row (enabled once one is selected) -->
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button x:Name="AddRuleButton" Click="AddRuleButton_Click"
-                            Width="44" Height="34" FontSize="18" Content="+"
-                            ToolTip="{x:Static res:Resources.AddRow}"/>
-                    <Button x:Name="RemoveRuleButton" Click="RemoveRuleButton_Click"
-                            Width="44" Height="34" FontSize="18" Content="−" Margin="10,0,0,0"
-                            IsEnabled="False"
-                            ToolTip="{x:Static res:Resources.DeleteRow}"/>
-                </StackPanel>
+                <!-- Row buttons below the table, grouped the way the toolbar on the main
+                     page is: one backdrop tile behind both, a 1px hair line between them
+                     and no gap. + appends a rule and jumps straight into its person box,
+                     - deletes the selected row (enabled while one is selected) -->
+                <Grid HorizontalAlignment="Left" Margin="0,8,0,0">
+                    <Rectangle Fill="{DynamicResource ButtonBackground}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="AddRuleButton" Click="AddRuleButton_Click"
+                                Width="44" Height="34" FontSize="18" Content="+"
+                                Background="Transparent" BorderThickness="0"
+                                ToolTip="{x:Static res:Resources.AddRow}"/>
+                        <Rectangle Width="1" Height="24" Fill="{DynamicResource ButtonBorderBrush}"/>
+                        <Button x:Name="RemoveRuleButton" Click="RemoveRuleButton_Click"
+                                Width="44" Height="34" FontSize="18" Content="−"
+                                Background="Transparent" BorderThickness="0"
+                                IsEnabled="False"
+                                ToolTip="{x:Static res:Resources.DeleteRow}"/>
+                    </StackPanel>
+                </Grid>
 
                 <!-- About -->
                 <Separator Margin="0,32,0,12"/>

@@ -19,6 +19,7 @@ namespace SimpleRollCall
         public int DrawCount { get; set; } = 1;           // Number of people to draw, 1-10
         public bool AutoStop { get; set; } = false;       // Auto stop: end the draw automatically after 3 seconds
         public bool MachineLearning { get; set; } = false; // Machine learning: drawn people enter a memory list and are not drawn again
+        public string OddsAlgorithm { get; set; } = "random"; // Odds algorithm: random | debt (欠账法)
 
         /// <summary>
         /// Odds (爆率) rules, one per table row. They are read on every draw, so the
@@ -74,6 +75,10 @@ namespace SimpleRollCall
                     case "MachineLearning":
                         config.MachineLearning = value.Equals("true", StringComparison.OrdinalIgnoreCase) || value == "1";
                         break;
+                    case "OddsAlgorithm":
+                        // anything that is not the debt method falls back to plain random
+                        config.OddsAlgorithm = value.Equals("debt", StringComparison.OrdinalIgnoreCase) ? "debt" : "random";
+                        break;
                     case "Odds":
                         config.AddOddsRule(value);
                         break;
@@ -94,10 +99,11 @@ namespace SimpleRollCall
             sb.AppendLine($"DrawCount={DrawCount}");
             sb.AppendLine($"AutoStop={AutoStop}");
             sb.AppendLine($"MachineLearning={MachineLearning}");
+            sb.AppendLine($"OddsAlgorithm={OddsAlgorithm}");
             foreach (var rule in OddsRules)
             {
-                // A row without a person is not a rule - it is only the blank row the
-                // table keeps so there is always something to type into. Leaving it out
+                // A row without a person is not a rule - it is only a row that was added
+                // (or deleted down to its controls) but never filled in. Leaving it out
                 // keeps the file clean and stops an untouched table from rewriting it.
                 if (string.IsNullOrWhiteSpace(rule.Name))
                     continue;

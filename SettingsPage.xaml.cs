@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,9 +24,6 @@ namespace SimpleRollCall
         // Suppresses the change handlers while the controls are filled with the saved values
         private bool _loading = true;
 
-        // The row the remove button acts on; watched so the button follows its name
-        private OddsRule? _selectedRule;
-
         public SettingsPage(AppConfig config, MainWindow mainWindow)
         {
             _config = config;
@@ -37,13 +33,12 @@ namespace SimpleRollCall
             // The odds table edits the live rule list, which the draw reads on every start
             RulesGrid.ItemsSource = _config.OddsRules;
 
-            // The table never shows an empty grid: if the config holds no rule yet,
-            // start with one blank row the user can type into right away.
-            EnsureRowExists();
+            // An empty table is fine: the + button below it adds the first rule.
 
             LanguageCombo.SelectedIndex = _config.Language == "en" ? 1 : 0;
             ThemeCombo.SelectedIndex = _config.Theme switch { "light" => 1, "dark" => 2, _ => 0 };
             EncodingCombo.SelectedIndex = _config.EncodingName == "gb18030" ? 1 : 0;
+            OddsAlgorithmCombo.SelectedIndex = _config.OddsAlgorithm == "debt" ? 1 : 0;
             AutoStopSwitch.IsOn = _config.AutoStop;
             MachineLearningSwitch.IsOn = _config.MachineLearning;
             FilePathBox.Text = _config.NamesFile;
@@ -100,6 +95,15 @@ namespace SimpleRollCall
 
             _config.EncodingName = EncodingCombo.SelectedIndex == 1 ? "gb18030" : "utf-8";
             Apply();
+        }
+
+        private void OddsAlgorithmCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading)
+                return;
+
+            _config.OddsAlgorithm = OddsAlgorithmCombo.SelectedIndex == 1 ? "debt" : "random";
+            Apply(); // saves and restarts the 欠账法 ledger inside ApplySettings
         }
 
         private void AutoStopSwitch_Toggled(object sender, RoutedEventArgs e)
@@ -189,36 +193,14 @@ namespace SimpleRollCall
             }
         }
 
-        // ---------- Keeping the table alive ----------
+        // ---------- Row removal ----------
 
         /// <summary>
-        /// Removes one rule - unless it is the single blank row, which stays: that row
-        /// is the table's "new row" and there always has to be one. Removing the final
-        /// rule therefore brings a fresh blank row back immediately.
+        /// Removes one rule from the live list. Every row may go, the last one included -
+        /// an empty table simply means "no weighted rules" until the + button starts it
+        /// again. Blank rows are not written to the config file either way.
         /// </summary>
-        private void DeleteRule(OddsRule rule)
-        {
-            if (IsLastEmptyRow(rule))
-                return;
-
-            _config.OddsRules.Remove(rule);
-            EnsureRowExists();
-        }
-
-        /// <summary>True when this is the one empty row the table is not allowed to lose.</summary>
-        private bool IsLastEmptyRow(OddsRule rule) =>
-            _config.OddsRules.Count == 1 && string.IsNullOrWhiteSpace(rule.Name);
-
-        /// <summary>
-        /// Keeps at least one row in the table: an empty rule list is turned into a
-        /// single blank row (all controls, no content). Blank rows are not written to
-        /// the config file, so this never counts as a rule.
-        /// </summary>
-        private void EnsureRowExists()
-        {
-            if (_config.OddsRules.Count == 0)
-                _config.OddsRules.Add(new OddsRule());
-        }
+        private void DeleteRule(OddsRule rule) => _config.OddsRules.Remove(rule);
 
         // ---------- Row buttons below the table ----------
 
@@ -258,45 +240,12 @@ namespace SimpleRollCall
         }
 
         /// <summary>
-        /// Tracks the selected rule: the remove button is only enabled while that row
-        /// may actually be deleted (so the single blank row shows a dead - button), and
-        /// the button follows the name while it is being typed or cleared.
+        /// The remove button follows the selection: it is enabled while - and only while
+        /// - there is a row to delete, whatever that row's person box currently holds.
         /// </summary>
-        private void RulesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_selectedRule is not null)
-                _selectedRule.PropertyChanged -= SelectedRule_PropertyChanged;
+        private void RulesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateRemoveButton();
 
-            _selectedRule = RulesGrid.SelectedItem as OddsRule;
-
-            if (_selectedRule is not null)
-                _selectedRule.PropertyChanged += SelectedRule_PropertyChanged;
-
-            UpdateRemoveButton();
-        }
-
-        private void SelectedRule_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            // Only the person makes a row "content": clearing it locks the row again.
-            if (e.PropertyName is nameof(OddsRule.Name) or null)
-                UpdateRemoveButton();
-        }
-
-        private void UpdateRemoveButton() =>
-            RemoveRuleButton.IsEnabled = _selectedRule is { } rule && !IsLastEmptyRow(rule);
-
-        /// <summary>
-        /// The page is rebuilt whenever the language changes; drop the handler so the
-        /// old instance does not stay alive through the selected rule.
-        /// </summary>
-        private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
-        {
-            if (_selectedRule is not null)
-            {
-                _selectedRule.PropertyChanged -= SelectedRule_PropertyChanged;
-                _selectedRule = null;
-            }
-        }
+        private void UpdateRemoveButton() => RemoveRuleButton.IsEnabled = RulesGrid.SelectedItem is not null;
 
         private static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
         {

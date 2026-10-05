@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
+                    xmlns:local="clr-namespace:SimpleRollCall"
                     xmlns:m="clr-namespace:ModernWpf.Markup;assembly=ModernWpf"
                     xmlns:primitives="clr-namespace:ModernWpf.Controls.Primitives;assembly=ModernWpf">
 
@@ -45,61 +46,202 @@
       </Style>
       <Style BasedOn="{StaticResource DefaultPageStyle}" TargetType="{x:Type Page}" />
 
-  <!-- ====================== ToolTip (was 4) ====================== -->
-      <Thickness x:Key="ToolTipBorderPadding">9,6,9,8</Thickness>
-      <sys:Double x:Key="ToolTipMaxWidth">320</sys:Double>
-      <Thickness x:Key="ToolTipBorderThemeThickness">1</Thickness>
-      <Style x:Key="DefaultToolTipStyle" TargetType="{x:Type ToolTip}">
-          <Setter Property="Foreground" Value="{DynamicResource ToolTipForegroundBrush}" />
-          <Setter Property="FontFamily" Value="{DynamicResource {x:Static SystemFonts.StatusFontFamilyKey}}" />
-          <Setter Property="FontSize" Value="{DynamicResource {x:Static SystemFonts.StatusFontSizeKey}}" />
-          <Setter Property="FontStyle" Value="{DynamicResource {x:Static SystemFonts.StatusFontStyleKey}}" />
-          <Setter Property="FontWeight" Value="{DynamicResource {x:Static SystemFonts.StatusFontWeightKey}}" />
-          <Setter Property="Background" Value="{DynamicResource ToolTipBackgroundBrush}" />
-          <Setter Property="BorderBrush" Value="{DynamicResource ToolTipBorderBrush}" />
-          <Setter Property="BorderThickness" Value="{DynamicResource ToolTipBorderThemeThickness}" />
-          <Setter Property="Padding" Value="{StaticResource ToolTipBorderPadding}" />
-          <Setter Property="MaxWidth" Value="{StaticResource ToolTipMaxWidth}" />
-          <Setter Property="HorizontalContentAlignment" Value="Left" />
-          <Setter Property="VerticalContentAlignment" Value="Center" />
-          <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
-          <Setter Property="SnapsToDevicePixels" Value="True" />
-          <Setter Property="OverridesDefaultStyle" Value="True" />
-          <Setter Property="Template">
-              <Setter.Value>
-                  <ControlTemplate TargetType="{x:Type ToolTip}">
+  <!-- ====================== Buttons (copy of ModernWpf 0.9.6 default) ======================
+       Identical to ModernWpf's DefaultButtonStyle with one addition: while the mouse
+       is over the button, a 2 px inner frame (#7A7A7A) is drawn above the content.
+       It is an overlay (IsHitTestVisible=False), so layout never shifts and the
+       resting look stays exactly as before. Accent buttons (PlayButton) keep the
+       ModernWpf accent style, which resolves against ModernWpf's own copy of this
+       style, so they are not affected. -->
+  <Thickness x:Key="ButtonPadding">8,5,8,6</Thickness>
+  <Style x:Key="DefaultButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="OverridesDefaultStyle" Value="True" />
+      <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ButtonBorderBrush}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource ButtonBorderThemeThickness}" />
+      <Setter Property="Padding" Value="{StaticResource ButtonPadding}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+      <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+      <Setter Property="primitives:FocusVisualHelper.UseSystemFocusVisuals" Value="{DynamicResource UseSystemFocusVisuals}" />
+      <Setter Property="primitives:FocusVisualHelper.FocusVisualMargin" Value="-3" />
+      <Setter Property="primitives:ControlHelper.CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+      <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False" />
+      <Setter Property="Template">
+          <Setter.Value>
+              <ControlTemplate TargetType="{x:Type Button}">
+                  <Grid>
                       <Border
-                          x:Name="Border"
+                          x:Name="Background"
                           Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="0"
+                          CornerRadius="{TemplateBinding primitives:ControlHelper.CornerRadius}"
                           SnapsToDevicePixels="True">
-                          <Border.Effect>
-                              <DropShadowEffect
-                                  BlurRadius="30"
-                                  Direction="0"
-                                  Opacity="0.4"
-                                  ShadowDepth="0"
-                                  Color="#202020" />
-                          </Border.Effect>
-                          <ContentPresenter
-                              Margin="{TemplateBinding Padding}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
-                              <ContentPresenter.Resources>
-                                  <Style TargetType="{x:Type TextBlock}">
-                                      <Setter Property="TextWrapping" Value="WrapWithOverflow" />
-                                  </Style>
-                              </ContentPresenter.Resources>
-                          </ContentPresenter>
+                          <Border
+                              x:Name="Border"
+                              BorderBrush="{TemplateBinding BorderBrush}"
+                              BorderThickness="{TemplateBinding BorderThickness}"
+                              Padding="{TemplateBinding Padding}"
+                              CornerRadius="{TemplateBinding primitives:ControlHelper.CornerRadius}">
+                              <ContentPresenter
+                                  x:Name="ContentPresenter"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  Focusable="False"
+                                  RecognizesAccessKey="True"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                          </Border>
                       </Border>
-                  </ControlTemplate>
-              </Setter.Value>
-          </Setter>
-      </Style>
-      <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource DefaultToolTipStyle}" />
+                      <!-- 2 px inner hover frame: pure overlay, hidden again while disabled -->
+                      <Border
+                          x:Name="HoverFrame"
+                          BorderBrush="#7A7A7A"
+                          BorderThickness="2"
+                          CornerRadius="{TemplateBinding primitives:ControlHelper.CornerRadius}"
+                          IsHitTestVisible="False"
+                          Visibility="Collapsed"
+                          SnapsToDevicePixels="True" />
+                  </Grid>
+                  <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Background" Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+                          <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrushPointerOver}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ButtonForegroundPointerOver}" />
+                          <Setter TargetName="HoverFrame" Property="Visibility" Value="Visible" />
+                      </Trigger>
+                      <Trigger Property="IsPressed" Value="True">
+                          <Setter TargetName="Background" Property="Background" Value="{DynamicResource ButtonBackgroundPressed}" />
+                          <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrushPressed}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ButtonForegroundPressed}" />
+                      </Trigger>
+                      <Trigger Property="IsEnabled" Value="False">
+                          <Setter TargetName="Background" Property="Background" Value="{DynamicResource ButtonBackgroundDisabled}" />
+                          <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource ButtonBorderBrushDisabled}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ButtonForegroundDisabled}" />
+                          <Setter TargetName="HoverFrame" Property="Visibility" Value="Collapsed" />
+                      </Trigger>
+                  </ControlTemplate.Triggers>
+              </ControlTemplate>
+          </Setter.Value>
+      </Setter>
+  </Style>
+  <Style BasedOn="{StaticResource DefaultButtonStyle}" TargetType="{x:Type Button}" />
+
+  <!-- ====================== ComboBox drop-down items ======================
+       Copy of ModernWpf 0.9.6's DefaultComboBoxItemStyle plus the drop-down
+       animation: when the list opens, every item slides down (-12 to 0) and
+       fades in over 150 ms (ease out). The animation is driven from code by
+       DropInAnimation (DropIn.cs), attached through the setter below: a
+       Storyboard.TargetName inside this template failed at runtime with
+       "cannot find 'LayoutRoot' in the name scope of ControlTemplate" and
+       crashed the app, so the storyboard now reaches the template root via a
+       direct object reference and replays on every open. All hover/selected
+       states come from the original style. -->
+  <Style x:Key="DefaultComboBoxItemStyle" TargetType="{x:Type ComboBoxItem}">
+      <Setter Property="OverridesDefaultStyle" Value="True" />
+      <Setter Property="SnapsToDevicePixels" Value="True" />
+      <Setter Property="Foreground" Value="{DynamicResource ComboBoxItemForeground}" />
+      <Setter Property="Background" Value="{DynamicResource ComboBoxItemBackground}" />
+      <Setter Property="KeyboardNavigation.TabNavigation" Value="Local" />
+      <Setter Property="Padding" Value="{DynamicResource ComboBoxItemThemePadding}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}" />
+      <Setter Property="primitives:FocusVisualHelper.UseSystemFocusVisuals" Value="True" />
+      <Setter Property="local:DropInAnimation.Enabled" Value="True" />
+      <Setter Property="Template">
+          <Setter.Value>
+              <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                  <Border
+                      x:Name="LayoutRoot"
+                      Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}"
+                      SnapsToDevicePixels="True">
+                      <!-- Y = 0 (identity): DropIn.cs animates this from -12 on
+                           load; if the animation ever fails, items stay visible
+                           at their normal position instead of stuck above. -->
+                      <Border.RenderTransform>
+                          <TranslateTransform Y="0" />
+                      </Border.RenderTransform>
+                      <ContentPresenter
+                          x:Name="ContentPresenter"
+                          TextElement.Foreground="{TemplateBinding Foreground}"
+                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Margin="{TemplateBinding Padding}"
+                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="False" />
+                              <Condition Property="IsMouseOver" Value="True" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundPointerOver}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushPointerOver}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundPointerOver}" />
+                      </MultiTrigger>
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="False" />
+                              <Condition Property="IsEnabled" Value="False" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundDisabled}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushDisabled}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundDisabled}" />
+                      </MultiTrigger>
+                      <!-- Selected -->
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="True" />
+                              <Condition Property="IsFocused" Value="True" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundSelected}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushSelected}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundSelected}" />
+                      </MultiTrigger>
+                      <!-- SelectedUnfocused -->
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="True" />
+                              <Condition Property="IsFocused" Value="False" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundSelectedUnfocused}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushSelectedUnfocused}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundSelectedUnfocused}" />
+                      </MultiTrigger>
+                      <!-- SelectedDisabled -->
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="True" />
+                              <Condition Property="IsEnabled" Value="False" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundSelectedDisabled}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushSelectedDisabled}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundSelectedDisabled}" />
+                      </MultiTrigger>
+                      <!-- SelectedPointerOver -->
+                      <MultiTrigger>
+                          <MultiTrigger.Conditions>
+                              <Condition Property="IsSelected" Value="True" />
+                              <Condition Property="IsMouseOver" Value="True" />
+                          </MultiTrigger.Conditions>
+                          <Setter TargetName="LayoutRoot" Property="Background" Value="{DynamicResource ComboBoxItemBackgroundSelectedPointerOver}" />
+                          <Setter TargetName="LayoutRoot" Property="BorderBrush" Value="{DynamicResource ComboBoxItemBorderBrushSelectedPointerOver}" />
+                          <Setter TargetName="ContentPresenter" Property="TextElement.Foreground" Value="{DynamicResource ComboBoxItemForegroundSelectedPointerOver}" />
+                      </MultiTrigger>
+                  </ControlTemplate.Triggers>
+              </ControlTemplate>
+          </Setter.Value>
+      </Setter>
+  </Style>
+  <Style BasedOn="{StaticResource DefaultComboBoxItemStyle}" TargetType="{x:Type ComboBoxItem}" />
 
   <!-- ====================== ContextMenu popup (was 8) ====================== -->
       <Thickness x:Key="ContextMenuBorderThickness">1</Thickness>
@@ -174,7 +316,10 @@
       <m:TextContextMenu x:Key="TextControlContextMenu" x:Shared="False" />
 
   <!-- ====================== ScrollViewer (implicit style used by MenuItem) ====================== -->
+      <!-- Every scroll container gets finger scrolling with this one setter: the drag is
+           picked up in TouchScroll, taps and text selection are left alone. -->
       <Style x:Key="DefaultScrollViewerStyle" TargetType="{x:Type ScrollViewer}">
+          <Setter Property="local:TouchScroll.Enabled" Value="True" />
           <Setter Property="Margin" Value="0" />
           <Setter Property="Padding" Value="0" />
           <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -281,6 +426,63 @@
                                   Value="{TemplateBinding HorizontalOffset}" />
                           </Grid>
                       </Border>
+                  </ControlTemplate>
+              </Setter.Value>
+          </Setter>
+      </Style>
+
+  <!-- ====================== Settings page scroll view: the scrollbar on the right uses
+       the original ModernWpf style (what the app shipped before the thin custom one).
+       Its thumb is a full width bar, which is also the one that is easy to grab with a
+       finger - the page itself scrolls with the TouchScroll setter inherited above.
+       Everywhere else the implicit ScrollViewer style and SquareScrollBarStyle stay. -->
+      <Style x:Key="SettingsScrollViewerStyle"
+             TargetType="{x:Type ScrollViewer}"
+             BasedOn="{StaticResource DefaultScrollViewerStyle}">
+          <Setter Property="Template">
+              <Setter.Value>
+                  <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                      <Grid>
+                          <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <Grid.RowDefinitions>
+                              <RowDefinition Height="*" />
+                              <RowDefinition Height="Auto" />
+                          </Grid.RowDefinitions>
+                          <Grid
+                              Grid.Row="0"
+                              Grid.RowSpan="2"
+                              Grid.Column="0"
+                              Grid.ColumnSpan="2"
+                              Margin="{TemplateBinding Padding}">
+                              <ScrollContentPresenter
+                                  x:Name="PART_ScrollContentPresenter"
+                                  CanContentScroll="{TemplateBinding CanContentScroll}" />
+                          </Grid>
+                          <!-- DefaultScrollBarStyle now resolves to ModernWpf's own key:
+                               our copy is named SquareScrollBarStyle -->
+                          <ScrollBar
+                              x:Name="PART_VerticalScrollBar"
+                              Style="{DynamicResource DefaultScrollBarStyle}"
+                              Grid.Row="0"
+                              Grid.Column="1"
+                              Maximum="{TemplateBinding ScrollableHeight}"
+                              ViewportSize="{TemplateBinding ViewportHeight}"
+                              Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                              Value="{TemplateBinding VerticalOffset}" />
+                          <ScrollBar
+                              x:Name="PART_HorizontalScrollBar"
+                              Style="{DynamicResource DefaultScrollBarStyle}"
+                              Grid.Row="1"
+                              Grid.Column="0"
+                              Maximum="{TemplateBinding ScrollableWidth}"
+                              Orientation="Horizontal"
+                              ViewportSize="{TemplateBinding ViewportWidth}"
+                              Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"
+                              Value="{TemplateBinding HorizontalOffset}" />
+                      </Grid>
                   </ControlTemplate>
               </Setter.Value>
           </Setter>
@@ -745,7 +947,11 @@
       </Style>
       <Style BasedOn="{StaticResource DefaultMenuItemStyle}" TargetType="{x:Type MenuItem}" />
 
-  <!-- ====================== ScrollBar buttons and thumb (was 6/4) ====================== -->
+  <!-- ====================== ScrollBar buttons and thumb (was 6/4) ======================
+       Our own scrollbar: a hair thin track that widens while the pointer is over it.
+       The key used to be called DefaultScrollBarStyle - it is renamed so ModernWpf's
+       original stays reachable for the settings page (see SettingsScrollViewerStyle);
+       the implicit style below still gives every other scroll bar this one. -->
       <Duration x:Key="ScrollAnimationDuration">0:0:0.16</Duration>
       <Duration x:Key="ButtonHoverAnimationDuration">0:0:0.16</Duration>
       <sys:Double x:Key="LineButtonHeight">12</sys:Double>
@@ -1086,7 +1292,7 @@
               </Trigger>
           </ControlTemplate.Triggers>
       </ControlTemplate>
-      <Style x:Key="DefaultScrollBarStyle" TargetType="{x:Type ScrollBar}">
+      <Style x:Key="SquareScrollBarStyle" TargetType="{x:Type ScrollBar}">
           <Setter Property="Background" Value="{DynamicResource ScrollBarTrackFill}" />
           <Setter Property="BorderBrush" Value="{DynamicResource ScrollBarTrackStroke}" />
           <Setter Property="Margin" Value="0" />
@@ -1106,7 +1312,7 @@
               </Trigger>
           </Style.Triggers>
       </Style>
-      <Style BasedOn="{StaticResource DefaultScrollBarStyle}" TargetType="{x:Type ScrollBar}" />
+      <Style BasedOn="{StaticResource SquareScrollBarStyle}" TargetType="{x:Type ScrollBar}" />
 
 </ResourceDictionary>
 

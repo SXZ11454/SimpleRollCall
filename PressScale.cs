@@ -9,7 +9,7 @@ namespace SimpleRollCall;
 
 /// <summary>
 /// UWP style press feedback: the control under the cursor shrinks to 0.95x while it
-/// is held down (0.1s) and springs back to 1.0 when it is released.
+/// is held down (0.1s) and springs back to 1.0 when it is released (0.5s).
 ///
 /// Attach <c>local:PressScale.Enabled="True"</c> to a container (the Window is enough).
 /// The press is picked up through the tunneling preview events of that container and,
@@ -17,11 +17,12 @@ namespace SimpleRollCall;
 /// live in a popup (flyout, menu, dialog), which never routes through the window.
 ///
 /// Covered are all pressable controls: every <see cref="ButtonBase"/> (Button,
-/// ToggleButton, RepeatButton - which includes check boxes, radio buttons, the combo
-/// box drop-down and the number box spin buttons) and menu items. Not covered on
-/// purpose: the window caption buttons (ModernWpf's TitleBarButton), the toggle
-/// switches (they slide instead of pressing down), and clicks that only place the
-/// caret in a text box or editable combo box text.
+/// ToggleButton, RepeatButton - which includes check boxes, radio buttons and the
+/// number box spin buttons) and menu items. Not covered on purpose: the window
+/// caption buttons (ModernWpf's TitleBarButton), the toggle switches (they slide
+/// instead of pressing down), text boxes and editable combo box text (clicking only
+/// places the caret), and combo boxes (no press animation - the drop-down items
+/// slide in instead, see the ComboBoxItem style in SquareCorners.xaml).
 /// </summary>
 public static class PressScale
 {
@@ -38,7 +39,7 @@ public static class PressScale
     private const double PressedScale = 0.95;
 
     private static readonly Duration PressDuration = new(TimeSpan.FromMilliseconds(100));
-    private static readonly Duration ReleaseDuration = new(TimeSpan.FromMilliseconds(150));
+    private static readonly Duration ReleaseDuration = new(TimeSpan.FromMilliseconds(500));
 
     /// <summary>Controls that are currently scaled down (UI thread only).</summary>
     private static readonly HashSet<UIElement> Pressed = new();
@@ -141,12 +142,19 @@ public static class PressScale
 
             switch (source)
             {
+                // Clicking text only places the caret - no press animation, and the
+                // walk stops here so an editable combo box text never bubbles up to
+                // the combo box or its drop-down toggle either.
+                case TextBoxBase:
+                    return null;
+
                 case ButtonBase button:
-                    // The drop-down toggle of a combo box spans the whole control, so
-                    // animate the combo box itself - border and text shrink together.
-                    if (button is ToggleButton && FindAncestor<ComboBox>(button) is { } combo)
+                    // The drop-down toggle of a combo box spans the whole control.
+                    // Combo boxes are not momentary presses: they do not shrink or
+                    // spring back (no bounce) - the drop-down items slide in instead.
+                    if (button is ToggleButton && FindAncestor<ComboBox>(button) is not null)
                     {
-                        return combo;
+                        return null;
                     }
 
                     return button;

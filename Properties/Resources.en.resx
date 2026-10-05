@@ -161,6 +161,9 @@
     <data name="Odds" xml:space="preserve">
         <value>Odds</value>
     </data>
+    <data name="RandomControl" xml:space="preserve">
+        <value>Draw control</value>
+    </data>
     <data name="OddsPerson" xml:space="preserve">
         <value>Person</value>
     </data>
@@ -181,5 +184,17 @@
     </data>
     <data name="OddsNoOne" xml:space="preserve">
         <value>Nobody can be drawn: every weight is 0.</value>
+    </data>
+    <data name="OddsAlgorithm" xml:space="preserve">
+        <value>Draw algorithm</value>
+    </data>
+    <data name="AlgorithmRandom" xml:space="preserve">
+        <value>Random</value>
+    </data>
+    <data name="AlgorithmDebt" xml:space="preserve">
+        <value>Arrears</value>
+    </data>
+    <data name="AlgorithmHint" xml:space="preserve">
+        <value>Random: every draw rolls the odds on its own. Arrears: each round books the expected odds as debt - a full debt is drawn and every draw settles one unit, so the realised rate stays right on the configured value instead of running dry or hitting too often.</value>
     </data>
 </root>

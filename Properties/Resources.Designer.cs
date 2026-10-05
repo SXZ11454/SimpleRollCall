@@ -325,6 +325,14 @@ namespace SimpleRollCall.Properties
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to 随机控制.
+        /// </summary>
+        public static string RandomControl
+        {
+            get { return ResourceManager.GetString("RandomControl", resourceCulture); }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to 人员.
         /// </summary>
         public static string OddsPerson
@@ -378,6 +386,38 @@ namespace SimpleRollCall.Properties
         public static string OddsNoOne
         {
             get { return ResourceManager.GetString("OddsNoOne", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 抽取算法.
+        /// </summary>
+        public static string OddsAlgorithm
+        {
+            get { return ResourceManager.GetString("OddsAlgorithm", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 随机法.
+        /// </summary>
+        public static string AlgorithmRandom
+        {
+            get { return ResourceManager.GetString("AlgorithmRandom", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 欠账法.
+        /// </summary>
+        public static string AlgorithmDebt
+        {
+            get { return ResourceManager.GetString("AlgorithmDebt", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 随机法：每次抽取都按爆率独立随机。欠账法：每轮把期望爆率记账，欠满 1 必中、抽中销账；长期实际爆率贴着设定值走，既不会长期不出，也不会连着爆超出设定。.
+        /// </summary>
+        public static string AlgorithmHint
+        {
+            get { return ResourceManager.GetString("AlgorithmHint", resourceCulture); }
         }
     }
 }

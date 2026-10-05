@@ -2,16 +2,16 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net8.0-windows;net6.0-windows</TargetFrameworks>
+    <TargetFrameworks>net10.0-windows;net6.0-windows</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <!-- The neutral (embedded) resx is Chinese; satellite assemblies carry the other languages. -->
     <NeutralResourcesLanguage>zh-CN</NeutralResourcesLanguage>
     <ApplicationIcon>SRC.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
     <!-- Windows File Property -->
     <AssemblyTitle>SimpleRollCall</AssemblyTitle>
     <Product>SimpleRollCall</Product>

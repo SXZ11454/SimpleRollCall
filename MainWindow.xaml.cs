@@ -37,11 +37,25 @@ namespace SimpleRollCall
         private bool _transitioning; // true while the settings page slides in or out
         private readonly HashSet<string> _memory = new(); // Machine learning: drawn people (temporary memory list)
 
+        /// <summary>
+        /// 欠账法 (arrears) ledger: one unit for a person is one owed draw. Every round
+        /// books that person's expected share of the slots, every draw of that person
+        /// settles one unit - the account therefore tracks how far the realised rate
+        /// drifts from the configured weights and pulls it back. Memory only: the
+        /// ledger starts empty again whenever the settings are applied.
+        /// </summary>
+        private readonly Dictionary<string, double> _debtLedger = new();
+
         public MainWindow()
         {
             InitializeComponent();
 
             _config = AppConfig.Current;
+
+            // Windows may switch light/dark while the app runs; the corner radii of the
+            // existing elements are refreshed on that path as well (see ThemeRadiusFix)
+            ThemeManager.AddActualThemeChangedHandler(this, (_, _) => ThemeRadiusFix.Apply());
+
             PeopleCountBox.Value = _config.DrawCount;
             // Subscribe after the initial value is restored so startup does not rewrite the config
             PeopleCountBox.ValueChanged += PeopleCountBox_ValueChanged;
@@ -53,6 +67,10 @@ namespace SimpleRollCall
             var backCommand = new RelayCommand(CloseSettings);
             TitleBar.SetBackButtonCommand(this, backCommand);
             InputBindings.Add(new KeyBinding(backCommand, Key.Escape, ModifierKeys.None));
+
+            // Windows 11 rounds the corners of the window itself; ask DWM not to, so the
+            // frame matches everything inside it (see WindowCorners / SquareCorners.xaml)
+            SourceInitialized += (_, _) => WindowCorners.DisableRounding(this);
 
             ApplySettings();
 
@@ -280,6 +298,9 @@ namespace SimpleRollCall
         /// <summary>The roster, used by the odds table to offer the known people.</summary>
         internal IReadOnlyList<string> Names => _names;
 
+        /// <summary>Whether the draw books the odds with the 欠账法 (arrears) ledger.</summary>
+        private bool UseDebtAlgorithm => _config.OddsAlgorithm == "debt";
+
         /// <summary>
         /// Effective weight of a name according to the odds rules. A rule only counts
         /// for people that are really in the roster; disabled rules and people without
@@ -360,6 +381,12 @@ namespace SimpleRollCall
                 remaining.RemoveAll(entry => entry.Name == name);
             }
 
+            // 欠账法: book the expected share of the round for everybody still running
+            // and hand the full debts out first - the random picks below stay for the
+            // slots that nobody is owed yet.
+            if (UseDebtAlgorithm)
+                slots = DrawOwed(remaining, slots, result);
+
             while (slots > 0 && remaining.Count > 0)
             {
                 int total = 0;
@@ -377,10 +404,64 @@ namespace SimpleRollCall
                 }
 
                 result.Add(remaining[index].Name);
+                if (UseDebtAlgorithm)
+                    SettleDebt(remaining[index].Name); // a plain draw pays one unit too
                 remaining.RemoveAt(index);
                 slots--;
             }
         }
+
+        /// <summary>
+        /// 欠账法 (arrears): books every remaining person's expected share of this
+        /// round - slots * weight / total weight, one full unit per draw slot - into
+        /// the ledger, then draws the people whose account reached one unit before
+        /// touching the random picks. Their draw settles exactly one unit, so an
+        /// account never runs away (the booked shares add up to the number of slots).
+        ///
+        /// The target rates stay the same as with the random method; what changes is
+        /// how tightly they are held: no long run without a hit, no double hit that
+        /// the configured odds did not ask for. Returns the slots still unassigned.
+        /// </summary>
+        private int DrawOwed(List<(string Name, int Weight)> remaining, int slots, List<string> result)
+        {
+            if (slots <= 0 || remaining.Count == 0)
+                return slots;
+
+            int total = 0;
+            foreach (var entry in remaining)
+                total += entry.Weight;
+            if (total <= 0)
+                return slots;
+
+            var owed = new List<string>();
+            foreach (var entry in remaining)
+            {
+                double booked = Math.Min(1.0, (double)slots * entry.Weight / total);
+                double debt = _debtLedger.GetValueOrDefault(entry.Name) + booked;
+                _debtLedger[entry.Name] = debt;
+
+                if (debt >= 1.0)
+                    owed.Add(entry.Name);
+            }
+
+            Shuffle(owed);
+            foreach (var name in owed)
+            {
+                if (slots == 0)
+                    break; // more people are owed than there are slots: they stay owed
+
+                result.Add(name);
+                SettleDebt(name);
+                remaining.RemoveAll(entry => entry.Name == name);
+                slots--;
+            }
+
+            return slots;
+        }
+
+        /// <summary>One draw pays one unit of the person's debt (may go negative: a credit).</summary>
+        private void SettleDebt(string name) =>
+            _debtLedger[name] = _debtLedger.GetValueOrDefault(name) - 1.0;
 
         private void Shuffle<T>(IList<T> list)
         {
@@ -522,6 +603,9 @@ namespace SimpleRollCall
         internal void ApplySettings()
         {
             CultureInfo.CurrentUICulture = _config.GetCulture();
+            // A settings pass may change the roster, the weights or the algorithm:
+            // start the 欠账法 ledger over so it never books against stale people.
+            _debtLedger.Clear();
             ApplyTheme();
             ApplyLocalization();
             LoadNames();
@@ -537,6 +621,10 @@ namespace SimpleRollCall
                 "dark" => ApplicationTheme.Dark,
                 _ => null // follow the system theme
             };
+
+            // The switch refills the corner radius resources of the elements that are
+            // already on screen: square them again (see ThemeRadiusFix).
+            ThemeRadiusFix.Apply();
         }
 
         private void LoadNames()

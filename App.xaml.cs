@@ -19,6 +19,11 @@ namespace SimpleRollCall
 
             CultureInfo.CurrentUICulture = AppConfig.Current.GetCulture();
 
+            // Square corners: ModernWpf still hands out its stock 4/2 radii through the
+            // theme dictionaries that live on the elements themselves (the number box
+            // spin popup), so patch those as well - before any window is created.
+            ThemeRadiusFix.Hook();
+
             base.OnStartup(e);
         }
     }
