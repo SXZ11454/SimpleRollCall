@@ -9,7 +9,12 @@
       xmlns:sys="clr-namespace:System;assembly=mscorlib"
       Title="{x:Static res:Resources.Settings}"
       Background="{DynamicResource ApplicationPageBackgroundThemeBrush}"
+      Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
       mc:Ignorable="d">
+
+    <!-- Page.Foreground defaults to the black SystemColors.ControlTextBrush and no theme
+         style replaces it, so without the Foreground attribute above the page text would
+         inherit black and be invisible when the app starts directly in the dark theme. -->
 
     <Page.Resources>
         <!-- Page header icon as a text button, Windows 10 Settings style: the gear glyph sits
@@ -22,6 +27,9 @@
             <Setter Property="Height" Value="48"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
+            <!-- The gear FontIcon copies this button's Foreground into its own glyph
+                 brush, so the button needs an explicit theme-aware brush too. -->
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
             <Setter Property="Cursor" Value="Arrow"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Template">

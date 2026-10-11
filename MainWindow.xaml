@@ -9,7 +9,8 @@
         ui:WindowHelper.UseModernWindowStyle="True"
         mc:Ignorable="d"
         Title="{x:Static res:Resources.WindowTitle}" Height="640" Width="500" MinWidth="500" MinHeight="640"
-        local:PressScale.Enabled="True">
+        local:PressScale.Enabled="True"
+        local:Ripple.Enabled="True">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>

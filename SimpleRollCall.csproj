@@ -9,9 +9,9 @@
     <!-- The neutral (embedded) resx is Chinese; satellite assemblies carry the other languages. -->
     <NeutralResourcesLanguage>zh-CN</NeutralResourcesLanguage>
     <ApplicationIcon>SRC.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
-    <FileVersion>1.2.0.0</FileVersion>
-    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <Version>1.2.1</Version>
+    <FileVersion>1.2.1.0</FileVersion>
+    <AssemblyVersion>1.2.1.0</AssemblyVersion>
     <!-- Windows File Property -->
     <AssemblyTitle>SimpleRollCall</AssemblyTitle>
     <Product>SimpleRollCall</Product>
