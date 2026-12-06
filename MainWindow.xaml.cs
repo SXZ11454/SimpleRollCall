@@ -32,6 +32,9 @@ namespace SimpleRollCall
         private string[] _finalNames = Array.Empty<string>();
         private double[] _stopTimesMs = Array.Empty<double>();
         private bool[] _stopped = Array.Empty<bool>();
+        private bool[] _locked = Array.Empty<bool>(); // manual mode: slots reserved for 只抽 people
+        private readonly List<string> _pinnedPool = new(); // manual mode: names the pinned slots roll over (只抽)
+        private readonly List<string> _rollingPool = new(); // manual mode: names the free slots roll over (正常)
         private bool _drawing;
         private bool _pausing;
         private bool _transitioning; // true while the settings page slides in or out
@@ -115,6 +118,9 @@ namespace SimpleRollCall
             int count = _finalNames.Length;
             _stopped = new bool[count];
             _stopTimesMs = new double[count];
+            _locked = new bool[count];
+            _pinnedPool.Clear();
+            _rollingPool.Clear();
 
             if (_config.AutoStop)
             {
@@ -130,17 +136,27 @@ namespace SimpleRollCall
             }
             else
             {
-                // Manual pause: indeterminate progress bar keeps scrolling until pause is pressed
+                // Manual pause: indeterminate progress bar; pausing freezes whatever is
+                // on screen and those names become the result (no second draw).
+                // 只抽 people keep their own slots: those slots roll only among the
+                // 只抽 people, one tick never repeating a name - so at every moment
+                // every 只抽 person is on screen and pausing keeps the promise. The
+                // free slots roll over the normal pool (不抽 people never show up),
+                // also without repeating a name within a tick.
                 DrawProgress.IsIndeterminate = true;
+                BuildRollingPools();
                 for (int i = 0; i < count; i++)
+                {
                     _stopTimesMs[i] = double.MaxValue;
+                    _locked[i] = GetWeight(_finalNames[i]) >= OddsRule.OnlyWeight;
+                }
             }
 
             if (count == 1)
             {
                 SingleText.Visibility = Visibility.Visible;
                 MultiPanel.Visibility = Visibility.Collapsed;
-                SingleText.Text = _names[_random.Next(_names.Count)];
+                SingleText.Text = InitialSlotText(0, new HashSet<string>());
             }
             else
             {
@@ -148,6 +164,7 @@ namespace SimpleRollCall
                 MultiPanel.Visibility = Visibility.Visible;
                 MultiPanel.Children.Clear();
                 _slots = new List<TextBlock>();
+                var used = new HashSet<string>();
                 for (int i = 0; i < count; i++)
                 {
                     var slot = new TextBlock
@@ -155,7 +172,7 @@ namespace SimpleRollCall
                         FontSize = 48,
                         FontWeight = FontWeights.Bold,
                         Margin = new Thickness(16, 8, 16, 8),
-                        Text = _names[_random.Next(_names.Count)]
+                        Text = InitialSlotText(i, used)
                     };
                     _slots.Add(slot);
                     MultiPanel.Children.Add(slot);
@@ -167,6 +184,61 @@ namespace SimpleRollCall
             SetPlayIcon(false); // play button switches to pause
             _stopwatch.Restart();
             _timer.Start();
+        }
+
+        /// <summary>
+        /// Text a slot starts a draw with: in auto stop mode any name may flash by; in
+        /// manual mode a 只抽 slot rolls over the 只抽 people and a free slot over the
+        /// normal pool, each tick taking a name no other slot is showing.
+        /// </summary>
+        private string InitialSlotText(int index, HashSet<string> used) =>
+            _config.AutoStop ? _names[_random.Next(_names.Count)]
+            : NextNameFrom(_locked[index] ? _pinnedPool : _rollingPool, used);
+
+        /// <summary>
+        /// The two pools the manual draw rolls over: the 只抽 people for the slots
+        /// reserved for them (those slots must always be showing every one of them),
+        /// and everyone with a normal weight whom machine learning allows right now
+        /// for the free slots. 不抽 people never show up at all.
+        /// </summary>
+        private void BuildRollingPools()
+        {
+            foreach (var name in _finalNames)
+                if (GetWeight(name) >= OddsRule.OnlyWeight)
+                    _pinnedPool.Add(name);
+
+            foreach (var (name, weight) in BuildPool(useMemory: true))
+                if (weight < OddsRule.OnlyWeight)
+                    _rollingPool.Add(name);
+
+            if (_rollingPool.Count == 0)
+                foreach (var (name, weight) in BuildPool(useMemory: false))
+                    if (weight < OddsRule.OnlyWeight)
+                        _rollingPool.Add(name);
+        }
+
+        /// <summary>
+        /// The next name for a slot of a manual draw. Names already taken this tick are
+        /// avoided, so the list on screen stays duplicate-free: the 只抽 slots always
+        /// show every 只抽 person between them, and freezing the draw can never
+        /// produce a repeated person.
+        /// </summary>
+        private string NextNameFrom(List<string> pool, HashSet<string> used)
+        {
+            if (pool.Count == 0)
+                return _names[_random.Next(_names.Count)]; // unreachable in practice - stay safe
+
+            var candidates = new List<string>(pool.Count);
+            foreach (var name in pool)
+                if (!used.Contains(name))
+                    candidates.Add(name);
+
+            if (candidates.Count == 0)
+                candidates.AddRange(pool); // pool smaller than the slots: a repeat is unavoidable
+
+            var pick = candidates[_random.Next(candidates.Count)];
+            used.Add(pick);
+            return pick;
         }
 
         private void PauseDraw()
@@ -199,15 +271,33 @@ namespace SimpleRollCall
             if (_config.AutoStop && !_pausing)
                 DrawProgress.Value = Math.Min(100, elapsed / DrawDurationMs * 100);
 
+            bool manual = !_config.AutoStop; // pause stops the draw: what is on screen is the result
             bool isSingle = _finalNames.Length == 1;
             bool allStopped = true;
+            var usedThisTick = new HashSet<string>(); // names the free slots are showing this tick
             for (int i = 0; i < _finalNames.Length; i++)
             {
                 if (_stopped[i])
                     continue;
 
-                // Keep showing random names
-                string rolling = _names[_random.Next(_names.Count)];
+                if (manual && _locked[i])
+                {
+                    // 只抽 slot in manual mode: rolls only among the 只抽 people, so
+                    // its text is a valid final result at every moment - stopping it
+                    // is bookkeeping only, the text never changes
+                    if (elapsed >= _stopTimesMs[i])
+                        _stopped[i] = true;
+                    else
+                        allStopped = false;
+                    continue;
+                }
+
+                // Keep showing random names; the slots of a manual draw roll over their
+                // own pool and never show the same name in the same tick, so freezing
+                // them can never produce a repeated person
+                string rolling = manual
+                    ? NextNameFrom(_locked[i] ? _pinnedPool : _rollingPool, usedThisTick)
+                    : _names[_random.Next(_names.Count)];
                 if (isSingle) SingleText.Text = rolling;
                 else _slots[i].Text = rolling;
 
@@ -215,7 +305,15 @@ namespace SimpleRollCall
                 if (elapsed >= _stopTimesMs[i])
                 {
                     _stopped[i] = true;
-                    if (isSingle) SingleText.Text = _finalNames[0];
+                    if (manual)
+                    {
+                        // The name currently on screen IS the draw - no second pick.
+                        // It came from the weighted pool and it is unique this tick,
+                        // so the odds and the no-repeat rule are already honoured.
+                        if (isSingle) _finalNames[0] = SingleText.Text;
+                        else _finalNames[i] = _slots[i].Text;
+                    }
+                    else if (isSingle) SingleText.Text = _finalNames[0];
                     else _slots[i].Text = _finalNames[i];
                 }
                 else
@@ -341,9 +439,11 @@ namespace SimpleRollCall
         {
             var pool = BuildPool(useMemory: true);
 
-            if (pool.Count == 0)
+            // 不重复 is forced for every draw: when the machine learning memory has
+            // left fewer candidates than slots, it has served its round - start over
+            // (the same fallback as when it blocks everybody).
+            if (pool.Count < count)
             {
-                // Machine learning excluded everybody: start a fresh round
                 _memory.Clear();
                 pool = BuildPool(useMemory: false);
             }
@@ -351,9 +451,11 @@ namespace SimpleRollCall
             if (pool.Count == 0)
                 return Array.Empty<string>(); // every weight is 0: nobody may be drawn
 
+            // One pass, no repeats: the multi draw list never contains the same
+            // person twice. When the pool is smaller than the requested count the
+            // result is simply shorter.
             var result = new List<string>(count);
-            while (result.Count < count)
-                DrawCycle(pool, Math.Min(count - result.Count, pool.Count), result);
+            DrawCycle(pool, count, result);
             return result.ToArray();
         }
 

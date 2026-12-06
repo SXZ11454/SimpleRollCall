@@ -174,7 +174,16 @@
         <value>是否启用</value>
     </data>
     <data name="OddsHint" xml:space="preserve">
-        <value>0 = 永不抽中，50 = 正常抽取，100 = 必中；留空自动恢复为 50。名单中不存在的人员，其规则会被忽略。</value>
+        <value>只抽 = 必定抽中，不抽 = 永不抽中，正常 = 普通概率参与。名单中不存在的人员，其规则会被忽略。</value>
+    </data>
+    <data name="OddsOnly" xml:space="preserve">
+        <value>只抽</value>
+    </data>
+    <data name="OddsNever" xml:space="preserve">
+        <value>不抽</value>
+    </data>
+    <data name="OddsNormal" xml:space="preserve">
+        <value>正常</value>
     </data>
     <data name="DeleteRow" xml:space="preserve">
         <value>删除此行</value>

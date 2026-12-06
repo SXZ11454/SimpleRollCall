@@ -23,7 +23,12 @@ namespace SimpleRollCall;
 ///   there has to keep selecting text, and a caret would become impossible to place;
 /// - a second finger is ignored - no pinch, no zoom, one finger scrolls;
 /// - item scrolling (drop-down lists, whose offsets count items rather than pixels)
-///   converts the finger distance with the size of one visible item.
+///   converts the finger distance with the size of one visible item;
+/// - combo box drop-downs are left to the ScrollViewer's built-in touch panning
+///   instead: the combo box manages its open drop-down with a mouse capture of its
+///   own, and the capture handling of this class (needed so a drag never ends in a
+///   click) breaks that - taps then never reach the items and the drop-down gets
+///   stuck. The built-in panning pans with the finger and leaves taps alone.
 /// </summary>
 public static class TouchScroll
 {
@@ -78,6 +83,16 @@ public static class TouchScroll
 
         if ((bool)e.NewValue)
         {
+            if (IsComboBoxDropDown(viewer))
+            {
+                // The combo box keeps a mouse capture while its drop-down is open; the
+                // gesture below would have to break that capture to scroll, which is
+                // what froze drop-downs on touch screens. The built-in panning does
+                // the same job without touching the mouse at all.
+                viewer.PanningMode = PanningMode.VerticalOnly;
+                return;
+            }
+
             viewer.PreviewTouchDown += OnTouchDown;
             viewer.PreviewTouchMove += OnTouchMove;
             viewer.PreviewTouchUp += OnTouchUp;
@@ -98,6 +113,13 @@ public static class TouchScroll
             state.Touch = null;
         }
     }
+
+    /// <summary>
+    /// The scroll host of an open combo box drop-down: it is instantiated from the
+    /// combo box's control template, so its TemplatedParent is the combo box. The
+    /// other scroll containers (page, menus, text hosts) never have one.
+    /// </summary>
+    private static bool IsComboBoxDropDown(ScrollViewer viewer) => viewer.TemplatedParent is ComboBox;
 
     /// <summary>The finger position, in the coordinate space of the scroll view (does not move).</summary>
     private static Point PositionOf(TouchEventArgs e, ScrollViewer viewer) =>

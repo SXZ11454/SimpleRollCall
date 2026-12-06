@@ -357,11 +357,35 @@ namespace SimpleRollCall.Properties
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to 0 = 永不抽中，50 = 正常抽取，100 = 必中；留空自动恢复为 50。.
+        ///   Looks up a localized string similar to 只抽 = 必定抽中，不抽 = 永不抽中，正常 = 普通概率参与。名单中不存在的人员，其规则会被忽略。.
         /// </summary>
         public static string OddsHint
         {
             get { return ResourceManager.GetString("OddsHint", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 只抽.
+        /// </summary>
+        public static string OddsOnly
+        {
+            get { return ResourceManager.GetString("OddsOnly", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 不抽.
+        /// </summary>
+        public static string OddsNever
+        {
+            get { return ResourceManager.GetString("OddsNever", resourceCulture); }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to 正常.
+        /// </summary>
+        public static string OddsNormal
+        {
+            get { return ResourceManager.GetString("OddsNormal", resourceCulture); }
         }
 
         /// <summary>

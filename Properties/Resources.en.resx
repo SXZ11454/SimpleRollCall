@@ -174,7 +174,16 @@
         <value>Enabled</value>
     </data>
     <data name="OddsHint" xml:space="preserve">
-        <value>0 = never drawn, 50 = normal, 100 = always drawn; leave the cell empty to reset it to 50. Rules for people outside the roster are ignored.</value>
+        <value>Always = sure to be drawn, Never = never drawn, Normal = ordinary chance. Rules for people outside the roster are ignored.</value>
+    </data>
+    <data name="OddsOnly" xml:space="preserve">
+        <value>Always</value>
+    </data>
+    <data name="OddsNever" xml:space="preserve">
+        <value>Never</value>
+    </data>
+    <data name="OddsNormal" xml:space="preserve">
+        <value>Normal</value>
     </data>
     <data name="DeleteRow" xml:space="preserve">
         <value>Delete row</value>

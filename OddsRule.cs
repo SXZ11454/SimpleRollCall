@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace SimpleRollCall
@@ -7,17 +6,23 @@ namespace SimpleRollCall
     /// <summary>
     /// One row of the odds (爆率) table: which person is drawn with which weight.
     ///
-    /// The weight drives the draw immediately (the rule is read from
-    /// <see cref="AppConfig.OddsRules"/> on every draw):
-    ///   0   - the person is never drawn,
-    ///   50  - normal weight (the default),
-    ///   100 - the person is always drawn,
-    ///   1-99 - drawn proportionally to the value.
+    /// The rule is read from <see cref="AppConfig.OddsRules"/> on every draw and the
+    /// weight only takes three values, chosen in the drop-down (see <see cref="Mode"/>):
+    ///   只抽 (100) - the person is always drawn,
+    ///   不抽 (0)   - the person is never drawn,
+    ///   正常 (50)  - the default, ordinary chance.
+    /// Weights from older config files fold onto 正常.
     /// </summary>
     public class OddsRule : INotifyPropertyChanged
     {
         /// <summary>The weight that means "draw normally".</summary>
         public const int NormalWeight = 50;
+
+        /// <summary>The weight that means "never drawn".</summary>
+        public const int NeverWeight = 0;
+
+        /// <summary>The weight that means "always drawn".</summary>
+        public const int OnlyWeight = 100;
 
         private string _name = "";
         private int _weight = NormalWeight;
@@ -39,47 +44,47 @@ namespace SimpleRollCall
             }
         }
 
-        /// <summary>Weight of the rule, always clamped to the 0..100 range.</summary>
+        /// <summary>
+        /// Weight of the rule, always one of the three supported values: 0, 50 or 100.
+        /// Anything else (old config files, stray input) folds onto 正常.
+        /// </summary>
         public int Weight
         {
             get => _weight;
             set
             {
-                var clamped = Math.Clamp(value, 0, 100);
-                if (_weight == clamped)
+                var normalized = value switch
+                {
+                    NeverWeight => NeverWeight,
+                    OnlyWeight => OnlyWeight,
+                    _ => NormalWeight
+                };
+                if (_weight == normalized)
                     return;
-                _weight = clamped;
+                _weight = normalized;
                 OnPropertyChanged();
-                RepaintWeightText();
+                OnPropertyChanged(nameof(Mode));
             }
         }
 
         /// <summary>
-        /// Weight as the user types it. An empty (or unparsable) cell falls back to 50
-        /// and an out of range value is clamped, then the normalised text is pushed
-        /// back to the cell so the grid always shows the value that is really in effect.
+        /// The weight as the index of the drop-down: 0 只抽 (always), 1 不抽 (never),
+        /// 2 正常 (normal).
         /// </summary>
-        public string WeightText
+        public int Mode
         {
-            get => _weight.ToString(CultureInfo.InvariantCulture);
-            set
+            get => _weight switch
             {
-                var text = value?.Trim();
-                if (string.IsNullOrEmpty(text))
-                {
-                    Weight = NormalWeight;
-                }
-                else if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
-                {
-                    Weight = parsed; // clamped to 0..100
-                }
-                else
-                {
-                    Weight = NormalWeight;
-                }
-
-                RepaintWeightText(); // repaint the normalised value
-            }
+                OnlyWeight => 0,
+                NeverWeight => 1,
+                _ => 2
+            };
+            set => Weight = value switch
+            {
+                0 => OnlyWeight,
+                1 => NeverWeight,
+                _ => NormalWeight
+            };
         }
 
         /// <summary>Whether the rule takes part in the draw at all.</summary>
@@ -93,30 +98,6 @@ namespace SimpleRollCall
                 _enabled = value;
                 OnPropertyChanged();
             }
-        }
-
-        /// <summary>
-        /// Notifies the weight cell about the value that is really in effect.
-        ///
-        /// The number box rewrites its own inner text box while it pushes a value
-        /// through this binding (its internal guard swallows an answer arriving in
-        /// that moment), so the notification is scheduled right after the current
-        /// update instead of being raised inline. The model itself - and therefore
-        /// the draw and the saved config - is already final at this point; only the
-        /// repaint of the cell is one dispatcher tick late.
-        /// </summary>
-        private void RepaintWeightText()
-        {
-            var dispatcher = System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
-            {
-                OnPropertyChanged(nameof(WeightText));
-                return;
-            }
-
-            dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Loaded,
-                new Action(() => OnPropertyChanged(nameof(WeightText))));
         }
 
         private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
