@@ -24,6 +24,10 @@ namespace SimpleRollCall
             // spin popup), so patch those as well - before any window is created.
             ThemeRadiusFix.Hook();
 
+            // Heal the mouse capture a closed pop-up can leak on touch screens -
+            // a leaked capture swallows every click anywhere until it is released.
+            StaleCaptureFix.Hook();
+
             base.OnStartup(e);
         }
     }

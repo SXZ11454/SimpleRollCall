@@ -185,9 +185,16 @@ public static class TouchScroll
             // Past the threshold the gesture turns into a scroll: claim the finger so
             // it keeps arriving here even after the content has moved away underneath,
             // and drop the mouse capture a pressed button below the finger may have
-            // taken - otherwise lifting the finger would still click it.
+            // taken - otherwise lifting the finger would still click it. a capture
+            // that belongs to an open pop-up (combo drop-down, menu) is load-bearing
+            // though - it is what closes the pop-up on an outside click - so it is
+            // left alone; stealing it leaves the pop-up without its close logic.
             state.Dragging = true;
-            Mouse.Captured?.ReleaseMouseCapture();
+            if (Mouse.Captured is IInputElement held && !StaleCaptureFix.BelongsToOpenPopUp(held))
+            {
+                held.ReleaseMouseCapture();
+            }
+
             state.Touch.Capture(viewer);
             e.Handled = true;
         }
